@@ -25,4 +25,4 @@ jobs:
       run: pytest
 
     - name: Build Docker image
-      run: docker build -t first-ci:{{ github.sha }} .  
+      run: docker build -t first-ci:${{ github.sha }} .  
