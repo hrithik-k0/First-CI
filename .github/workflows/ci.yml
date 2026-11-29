@@ -31,6 +31,15 @@ jobs:
       - name: Run tests
         run: pytest
 
+      - name: Debug OIDC token claims
+        if: github.event_name == 'push'
+        run: |
+          TOKEN=$(curl -s -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" | jq -r '.value')
+          PAYLOAD=$(echo "$TOKEN" | cut -d. -f2 | tr '_-' '/+')
+          while [ $(( ${#PAYLOAD} % 4 )) -ne 0 ]; do PAYLOAD="${PAYLOAD}="; done
+          echo "$PAYLOAD" | base64 -d | jq '{sub, aud, iss}'  
+
       - name: Configure AWS credentials
         if: github.event_name == 'push'
         uses: aws-actions/configure-aws-credentials@v4
@@ -50,4 +59,3 @@ jobs:
         run: |
           docker build -t $REGISTRY/$ECR_REPOSITORY:${{ github.sha }} .
           docker push $REGISTRY/$ECR_REPOSITORY:${{ github.sha }}
-          
