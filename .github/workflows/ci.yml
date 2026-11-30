@@ -59,3 +59,17 @@ jobs:
         run: |
           docker build -t $REGISTRY/$ECR_REPOSITORY:${{ github.sha }} .
           docker push $REGISTRY/$ECR_REPOSITORY:${{ github.sha }}
+
+      - name: Configure kubectl
+        if: github.event_name == 'push'
+        run: aws eks update-kubeconfig --name ci-cd-demo --region $AWS_REGION
+
+      - name: Deploy to EKS
+        if: github.event_name == 'push'
+        env:
+          REGISTRY: ${{ steps.ecr-login.outputs.registry }}
+        run: |
+          IMAGE=$REGISTRY/$ECR_REPOSITORY:${{ github.sha }}
+          sed -i "s|first-ci:local|$IMAGE|" k8s/deployment.yaml
+          kubectl apply -f k8s/
+          kubectl rollout status deployment/first-ci --timeout=180s    
